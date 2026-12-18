@@ -1,6 +1,6 @@
 # Slovní druhy – appka
 
-Interaktivní procvičování českých slovních druhů. V každém běhu se procvičuje 5 vět a u podstatných jmen i mluvnické kategorie. Po dokončení se ukáže výsledek, chyby se hned zopakují a nevyřešené se vrátí při dalším spuštění. Appka funguje bez účtu a hesla; chybový log je společný pro všechna zařízení a veřejně přístupný.
+Interaktivní procvičování českých slovních druhů. V každém běhu se procvičují 3 věty a u podstatných jmen i mluvnické kategorie. Po dokončení se ukáže výsledek, chyby se hned zopakují a nevyřešené se vrátí při dalším spuštění. Appka funguje bez účtu a hesla; chybový log je společný pro všechna zařízení a veřejně přístupný.
 
 ## Jak otevřít
 
@@ -8,7 +8,7 @@ Otevři [appku Slovní druhy](https://andostalkova.github.io/slovni-druhy/) v pr
 
 ## Co umí
 
-- V každém běhu procvičuje 5 vět; po dokončení appka nabídne opakování nebo pokračování dalšími 5 větami.
+- V každém běhu procvičuje 3 věty; po dokončení appka nabídne opakování nebo pokračování dalšími 3 větami.
 - Nápověda k pádovým otázkám je při spuštění zapnutá a lze ji před procvičováním vypnout.
 - Po každém běhu se ukáže počet správných a chybných odpovědí z prvního pokusu. Chybné otázky se ihned opakují, dokud nejsou zodpovězené správně.
 - Chybné odpovědi se ukládají s časem; při dalším spuštění se nejprve znovu procvičí. Historie je společná pro všechna zařízení a neukládá jméno.

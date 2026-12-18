@@ -513,7 +513,7 @@ const SENTENCES = [
     {t:"pojďte",k:4},{t:"dál!",k:5}
   ]}
 ];
-const ROUND_SIZE = 5;
+const ROUND_SIZE = 3;
 const ROUND_COUNT = Math.ceil(SENTENCES.length / ROUND_SIZE);
 
 const FIELDS = [
@@ -899,8 +899,8 @@ function renderEnd() {
   $subtitle.textContent = "";
   $main.innerHTML = `
     <div class="card result">
-      <h2>${hasNextRound ? "Těchto 5 vět máš hotovo!" : "Máš hotovo!"}</h2>
-      <p>${hasNextRound ? "Chceš pokračovat dalšími 5 větami?" : "Všechna připravená cvičení máš za sebou."}</p>
+      <h2>${hasNextRound ? "Tyto 3 věty máš hotové!" : "Máš hotovo!"}</h2>
+      <p>${hasNextRound ? "Chceš pokračovat dalšími 3 větami?" : "Všechna připravená cvičení máš za sebou."}</p>
       <p>Výsledek z prvního pokusu:</p>
       <div class="score-grid">
         <div class="score-box"><strong>${correct}</strong><span>správně</span></div>
@@ -910,8 +910,8 @@ function renderEnd() {
         ? "<p>Chyby sis zopakovala. Znovu se objeví při příštím spuštění.</p>"
         : "<p>Všechno správně. Skvělá práce!</p>"}
       <div class="result-actions">
-        <button class="action-btn" id="again">Zopakovat těchto 5 vět</button>
-        ${hasNextRound ? `<button class="action-btn" id="next-round">Dalších 5 vět</button>` : ""}
+        <button class="action-btn" id="again">Zopakovat tyto 3 věty</button>
+        ${hasNextRound ? `<button class="action-btn" id="next-round">Další 3 věty</button>` : ""}
         <button class="action-btn secondary" id="menu">Menu</button>
       </div>
     </div>`;
