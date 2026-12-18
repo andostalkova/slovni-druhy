@@ -600,23 +600,19 @@ async function resolvePreviousMistake(prompt) {
   if (error) throw error;
 }
 
-function showLogin(message = "") {
+function showLogin(message = "", messageType = "err") {
   document.getElementById("app").classList.add("welcome-screen");
   $subtitle.hidden = true;
   $main.innerHTML = `
     <div class="card start-card">
       <form class="auth-form" id="login-form">
         <h2>Přihlášení</h2>
-        <p class="small-note">Účet pro tuhle appku může mít vlastní heslo. Stejný účet použij na počítači i mobilu.</p>
+        <p class="small-note">Zadej e-mail. Při prvním přihlášení se účet vytvoří automaticky a odkaz ti přijde do e-mailu.</p>
         <label for="login-email">E-mail
-          <input id="login-email" type="email" autocomplete="username" required>
+          <input id="login-email" type="email" autocomplete="email" required>
         </label>
-        <label for="login-password">Heslo
-          <input id="login-password" type="password" autocomplete="current-password" required>
-        </label>
-        <button class="action-btn start-button" id="login-button" type="submit" ${sb ? "" : "disabled"}>Přihlásit</button>
-        <button class="action-btn secondary" id="register-button" type="button" ${sb ? "" : "disabled"}>Vytvořit účet pro appku</button>
-        <p class="feedback ${message ? "err" : ""}" id="login-message" aria-live="polite">${esc(message || (sb ? "" : (window.supabase ? "Cloudové úložiště appky se ještě nastavuje." : "Přihlášení se nepodařilo načíst. Obnov stránku, prosím.")))}</p>
+        <button class="action-btn start-button" id="login-button" type="submit" ${sb ? "" : "disabled"}>Poslat přihlašovací odkaz</button>
+        <p class="feedback ${message ? messageType : ""}" id="login-message" aria-live="polite">${esc(message || (sb ? "" : (window.supabase ? "Cloudové úložiště appky se ještě nastavuje." : "Přihlášení se nepodařilo načíst. Obnov stránku, prosím.")))}</p>
       </form>
     </div>`;
   if (!sb) return;
@@ -624,43 +620,23 @@ function showLogin(message = "") {
     event.preventDefault();
     const button = document.getElementById("login-button");
     button.disabled = true;
-    button.textContent = "Přihlašuji…";
+    button.textContent = "Posílám odkaz…";
     const email = document.getElementById("login-email").value.trim();
-    const password = document.getElementById("login-password").value;
     try {
-      const {error} = await sb.auth.signInWithPassword({email, password});
+      const emailRedirectTo = window.location.protocol === "https:"
+        ? `${window.location.origin}${window.location.pathname}`
+        : "https://andostalkova.github.io/slovni-druhy/";
+      const {error} = await sb.auth.signInWithOtp({
+        email,
+        options: {emailRedirectTo, shouldCreateUser:true}
+      });
       if (error) {
-        showLogin("Přihlášení se nezdařilo. Zkontroluj e-mail a heslo.");
+        showLogin(`Přihlašovací odkaz se nepodařilo poslat: ${error.message}`);
         return;
       }
-      await initializeApp();
+      showLogin("Přihlašovací odkaz jsme poslali na e-mail. Otevři ho na zařízení, kde chceš appku používat.", "ok");
     } catch (error) {
-      showLogin(`Přihlášení se nepodařilo dokončit: ${error.message || error}`);
-    }
-  });
-  document.getElementById("register-button").addEventListener("click", async event => {
-    const button = event.currentTarget;
-    button.disabled = true;
-    button.textContent = "Vytvářím účet…";
-    const email = document.getElementById("login-email").value.trim();
-    const password = document.getElementById("login-password").value;
-    if (!email || !password) {
-      showLogin("Vyplň e-mail a heslo pro nový účet.");
-      return;
-    }
-    try {
-      const {data, error} = await sb.auth.signUp({email, password});
-      if (error) {
-        showLogin(`Účet se nepodařilo vytvořit: ${error.message}`);
-        return;
-      }
-      if (data.session) {
-        await initializeApp();
-      } else {
-        showLogin("Účet je vytvořený. Potvrď ho odkazem v e-mailu a pak se přihlas.");
-      }
-    } catch (error) {
-      showLogin(`Účet se nepodařilo vytvořit: ${error.message || error}`);
+      showLogin(`Přihlašovací odkaz se nepodařilo poslat: ${error.message || error}`);
     }
   });
 }
