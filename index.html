@@ -108,11 +108,13 @@
   .hint-toggle input { flex: 0 0 auto; width: 21px; height: 21px; margin: 1px 0 0; accent-color: var(--teal); }
   .category-picker { min-width: 0; margin: 0 0 18px; padding: 12px 15px 14px; border: 1px solid #e2e8f4; border-radius: 14px; background: #f6f8ff; }
   .category-picker legend { padding: 0 6px; font-weight: 700; }
-  .category-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; }
+  .category-options { display: flex; flex-direction: column; gap: 8px; }
   .category-option { display: flex; min-height: 32px; align-items: center; gap: 9px; line-height: 1.35; }
   .category-option input { flex: 0 0 auto; width: 21px; height: 21px; margin: 0; accent-color: var(--teal); }
   .category-option input:disabled { opacity: 1; }
-  .start-button { width: 100%; min-height: 58px; padding: 13px 16px; border-radius: 15px; font-size: 18px; }
+  .category-option-life { display: grid; grid-template-columns: 21px auto minmax(0, 1fr); column-gap: 9px; }
+  .category-note { color: var(--muted); font-size: 12px; font-weight: 400; line-height: 1.35; }
+  .start-button { width: 100%; min-height: 58px; margin-bottom: 18px; padding: 13px 16px; border-radius: 15px; font-size: 18px; }
   .case-hint { margin: 18px 0 0; padding: 13px 15px; border: 1px solid #ef9f27; border-radius: 10px; background: var(--amber-light); color: var(--amber-dark); font-size: 14px; line-height: 1.5; }
   .case-hint ol { margin: 8px 0; padding-left: 22px; }
   .case-hint li { margin: 3px 0; }
@@ -642,6 +644,7 @@ function showMenu() {
   $subtitle.hidden = true;
   $main.innerHTML = `
     <div class="card start-card">
+      <button class="action-btn start-button" id="start">Jdeme procvičovat slovní druhy</button>
       <label class="hint-toggle" for="case-hints">
         <input id="case-hints" type="checkbox" checked>
         <span>Zobrazovat nápovědu k pádovým otázkám</span>
@@ -652,12 +655,10 @@ function showMenu() {
           <label class="category-option"><input type="checkbox" checked disabled><span>Pád</span></label>
           <label class="category-option"><input type="checkbox" checked disabled><span>Číslo</span></label>
           <label class="category-option"><input type="checkbox" checked disabled><span>Rod</span></label>
-          <label class="category-option"><input id="category-z" type="checkbox" ${selectedFieldIds.has("z") ? "checked" : ""}><span>Životnost</span></label>
+          <label class="category-option category-option-life"><input id="category-z" type="checkbox" ${selectedFieldIds.has("z") ? "checked" : ""}><span>Životnost</span><span class="category-note">Jen u podstatných jmen mužského rodu</span></label>
           <label class="category-option"><input id="category-v" type="checkbox" ${selectedFieldIds.has("v") ? "checked" : ""}><span>Vzor</span></label>
         </div>
-        <p class="small-note">Životnost určujeme jen u podstatných jmen mužského rodu.</p>
       </fieldset>
-      <button class="action-btn start-button" id="start">Jdeme procvičovat slovní druhy</button>
     </div>`;
   document.getElementById("start").addEventListener("click", () => {
     showCaseHints = document.getElementById("case-hints").checked;
@@ -752,28 +753,25 @@ function renderPrompt() {
   answered = false;
   const prompt = prompts[promptIndex];
   const sentence = SENTENCES[prompt.sentenceIndex];
-  const firstInSentence = prompts.findIndex(item => item.sentenceIndex === prompt.sentenceIndex);
-  const lastInSentence = prompts.findLastIndex
-    ? prompts.findLastIndex(item => item.sentenceIndex === prompt.sentenceIndex)
-    : prompts.map(item => item.sentenceIndex).lastIndexOf(prompt.sentenceIndex);
-  const relativeIndex = promptIndex - firstInSentence + 1;
-  const relativeTotal = lastInSentence - firstInSentence + 1;
   const progress = Math.round((promptIndex / prompts.length) * 100);
   const stage = prompt.field ? prompt.field.label : "slovní druh";
   const roundStart = (currentRound - 1) * ROUND_SIZE;
+  const reviewSentenceIndices = phase === "previous-review"
+    ? [...new Set(prompts.map(item => item.sentenceIndex))]
+    : [];
   const sentenceNumber = phase === "previous-review"
-    ? prompt.sentenceIndex + 1
+    ? reviewSentenceIndices.indexOf(prompt.sentenceIndex) + 1
     : prompt.sentenceIndex - roundStart + 1;
-  const sentenceTotal = phase === "previous-review" ? SENTENCES.length : quizSentences.length;
+  const sentenceTotal = phase === "previous-review" ? reviewSentenceIndices.length : quizSentences.length;
   const doneWords = new Set(prompts.slice(0, promptIndex).map(item =>
     `${item.sentenceIndex}:${item.wordIndex}`
   ));
   const wordKey = `${prompt.sentenceIndex}:${prompt.wordIndex}`;
 
   if (phase === "practice") {
-    $subtitle.textContent = `Runda ${currentRound}/${ROUND_COUNT} · věta ${sentenceNumber} z ${sentenceTotal} · ${stage}`;
+    $subtitle.textContent = `Určujeme: ${stage}`;
   } else {
-    $subtitle.textContent = `${phase === "previous-review" ? "Opakování chyb z minula" : "Opakování chyb"} · otázka ${promptIndex + 1} z ${prompts.length}`;
+    $subtitle.textContent = phase === "previous-review" ? "Opakování chyb z minula" : "Opakování chyb";
   }
   $main.innerHTML = `
     <button class="back-btn" id="back">← Menu</button>
@@ -782,10 +780,9 @@ function renderPrompt() {
       : phase === "previous-review"
         ? `<div class="block-score">Tohle se minule nepovedlo. Zkus si odpověď vybavit.</div>`
         : ""}
-    <div class="progress-meta"><span>Otázka ${promptIndex + 1} z ${prompts.length}</span><span>${phase === "practice" ? `${correct} správně` : "Opakování"}</span></div>
+    <div class="progress-meta"><span>Věta ${sentenceNumber} z ${sentenceTotal}</span><span>${phase === "practice" ? `${correct} správně` : "Opakování"}</span></div>
     <div class="progress" role="progressbar" aria-label="Průběh procvičování" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${progress}"><span style="width:${progress}%"></span></div>
     <div class="card">
-      <div class="progress-meta"><span>Věta ${sentenceNumber}/${sentenceTotal}</span><span>Krok ${relativeIndex}/${relativeTotal}</span></div>
       <p class="sentence">${sentence.words.map((word, index) => {
         const key = `${prompt.sentenceIndex}:${index}`;
         const state = key === wordKey ? "current" : (doneWords.has(key) ? "done" : "");
@@ -885,12 +882,13 @@ async function answer(button, prompt) {
 function renderEnd() {
   const hasNextRound = currentRound < ROUND_COUNT;
   const wrongCount = answeredCount - correct;
-  $subtitle.textContent = `Runda ${currentRound} z ${ROUND_COUNT} dokončena.`;
+  $subtitle.hidden = true;
+  $subtitle.textContent = "";
   $main.innerHTML = `
     <div class="card result">
-      <h2>${hasNextRound ? `Runda ${currentRound} hotová!` : "Všechny rundy hotové!"}</h2>
-      <p>${hasNextRound ? `Můžeš pokračovat rundou ${currentRound + 1}.` : `Prošla jsi všech ${ROUND_COUNT} rund.`}</p>
-      <p>Výsledek z prvního pokusu ve ${ROUND_SIZE} větách (${answeredCount} odpovědí):</p>
+      <h2>${hasNextRound ? "Těchto 5 vět máš hotovo!" : "Máš hotovo!"}</h2>
+      <p>${hasNextRound ? "Chceš pokračovat dalšími 5 větami?" : "Všechna připravená cvičení máš za sebou."}</p>
+      <p>Výsledek z prvního pokusu:</p>
       <div class="score-grid">
         <div class="score-box"><strong>${correct}</strong><span>správně</span></div>
         <div class="score-box wrong"><strong>${wrongCount}</strong><span>chybně</span></div>
@@ -899,8 +897,8 @@ function renderEnd() {
         ? "<p>Chyby sis zopakovala. Znovu se objeví při příštím spuštění.</p>"
         : "<p>Všechno správně. Skvělá práce!</p>"}
       <div class="result-actions">
-        <button class="action-btn" id="again">Zopakovat rundu</button>
-        ${hasNextRound ? `<button class="action-btn" id="next-round">Další runda</button>` : ""}
+        <button class="action-btn" id="again">Zopakovat těchto 5 vět</button>
+        ${hasNextRound ? `<button class="action-btn" id="next-round">Dalších 5 vět</button>` : ""}
         <button class="action-btn secondary" id="menu">Menu</button>
       </div>
     </div>`;
