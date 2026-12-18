@@ -542,7 +542,7 @@ let mistakes = [];
 let quizSentences = [];
 let currentRound = 1;
 let showCaseHints = false;
-let selectedFieldIds = new Set(["p", "c", "r"]);
+let selectedFieldIds = new Set(["p", "c", "r", "z"]);
 let currentRunId = "";
 let previousMistakes = [];
 let phase = "practice";
@@ -670,15 +670,14 @@ function showMenu() {
           <label class="category-option"><input type="checkbox" checked disabled><span>Pád</span></label>
           <label class="category-option"><input type="checkbox" checked disabled><span>Číslo</span></label>
           <label class="category-option"><input type="checkbox" checked disabled><span>Rod</span></label>
-          <label class="category-option category-option-life"><input id="category-z" type="checkbox" ${selectedFieldIds.has("z") ? "checked" : ""}><span>Životnost</span><span class="category-note">Jen u podstatných jmen mužského rodu</span></label>
+          <label class="category-option category-option-life"><input id="category-z" type="checkbox" checked disabled><span>Životnost</span><span class="category-note">Jen u podstatných jmen mužského rodu</span></label>
           <label class="category-option"><input id="category-v" type="checkbox" ${selectedFieldIds.has("v") ? "checked" : ""}><span>Vzor</span></label>
         </div>
       </fieldset>
     </div>`;
   document.getElementById("start").addEventListener("click", () => {
     showCaseHints = document.getElementById("case-hints").checked;
-    selectedFieldIds = new Set(["p", "c", "r"]);
-    if (document.getElementById("category-z").checked) selectedFieldIds.add("z");
+    selectedFieldIds = new Set(["p", "c", "r", "z"]);
     if (document.getElementById("category-v").checked) selectedFieldIds.add("v");
     const mistakesToReview = previousMistakes.filter(prompt =>
       !prompt.field || selectedFieldIds.has(prompt.field.id)

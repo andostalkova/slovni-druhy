@@ -13,7 +13,7 @@ Otevři [appku Slovní druhy](https://andostalkova.github.io/slovni-druhy/) v pr
 - Po každém běhu se ukáže počet správných a chybných odpovědí z prvního pokusu. Chybné otázky se ihned opakují, dokud nejsou zodpovězené správně.
 - Chybné odpovědi se ukládají s časem; při dalším spuštění se nejprve znovu procvičí. Historie je společná pro všechna zařízení a neukládá jméno.
 - Možnosti odpovědí zahrnují všech 10 slovních druhů podle první přehledové karty.
-- U podstatných jmen jsou pád, číslo a rod vždy zapnuté. Životnost (jen u mužského rodu) a vzor lze před během volitelně zapnout.
+- U podstatných jmen jsou pád, číslo, rod a životnost vždy zapnuté; životnost se určuje jen u mužského rodu. Vzor lze před během volitelně zapnout.
 - Na mobilu mají pádové volby kompaktní rozložení s dotykovými cíli vysokými alespoň 44 px a nápověda se zobrazuje ve dvou sloupcích.
 
 Věty a správné odpovědi jsou přímo v `index.html`. Nové věty se přidávají do pole `SENTENCES` v JavaScriptu. Každé slovo má správný slovní druh; podstatné jméno má navíc vyplněné kategorie `p` (pád), `c` (číslo), `r` (rod), `z` (životnost, jen u mužského rodu) a `v` (vzor). Chybové záznamy se ukládají do tabulky `slovni_druhy_error_log` v Supabase.
