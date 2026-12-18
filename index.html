@@ -106,6 +106,12 @@
   .small-note { margin: 12px 0 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
   .hint-toggle { display: flex; align-items: flex-start; gap: 11px; margin: 0 0 18px; padding: 14px 15px; border: 1px solid #e2e8f4; border-radius: 14px; background: #f6f8ff; line-height: 1.45; }
   .hint-toggle input { flex: 0 0 auto; width: 21px; height: 21px; margin: 1px 0 0; accent-color: var(--teal); }
+  .category-picker { min-width: 0; margin: 0 0 18px; padding: 12px 15px 14px; border: 1px solid #e2e8f4; border-radius: 14px; background: #f6f8ff; }
+  .category-picker legend { padding: 0 6px; font-weight: 700; }
+  .category-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; }
+  .category-option { display: flex; min-height: 32px; align-items: center; gap: 9px; line-height: 1.35; }
+  .category-option input { flex: 0 0 auto; width: 21px; height: 21px; margin: 0; accent-color: var(--teal); }
+  .category-option input:disabled { opacity: 1; }
   .start-button { width: 100%; min-height: 58px; padding: 13px 16px; border-radius: 15px; font-size: 18px; }
   .case-hint { margin: 18px 0 0; padding: 13px 15px; border: 1px solid #ef9f27; border-radius: 10px; background: var(--amber-light); color: var(--amber-dark); font-size: 14px; line-height: 1.5; }
   .case-hint ol { margin: 8px 0; padding-left: 22px; }
@@ -520,6 +526,7 @@ let mistakes = [];
 let quizSentences = [];
 let currentRound = 1;
 let showCaseHints = false;
+let selectedFieldIds = new Set(["p", "c", "r"]);
 let currentRunId = "";
 let previousMistakes = [];
 let phase = "practice";
@@ -639,16 +646,33 @@ function showMenu() {
         <input id="case-hints" type="checkbox" checked>
         <span>Zobrazovat nápovědu k pádovým otázkám</span>
       </label>
+      <fieldset class="category-picker">
+        <legend>Mluvnické kategorie podstatných jmen</legend>
+        <div class="category-options">
+          <label class="category-option"><input type="checkbox" checked disabled><span>Pád</span></label>
+          <label class="category-option"><input type="checkbox" checked disabled><span>Číslo</span></label>
+          <label class="category-option"><input type="checkbox" checked disabled><span>Rod</span></label>
+          <label class="category-option"><input id="category-z" type="checkbox" ${selectedFieldIds.has("z") ? "checked" : ""}><span>Životnost</span></label>
+          <label class="category-option"><input id="category-v" type="checkbox" ${selectedFieldIds.has("v") ? "checked" : ""}><span>Vzor</span></label>
+        </div>
+        <p class="small-note">Životnost určujeme jen u podstatných jmen mužského rodu.</p>
+      </fieldset>
       <button class="action-btn start-button" id="start">Jdeme procvičovat slovní druhy</button>
     </div>`;
   document.getElementById("start").addEventListener("click", () => {
     showCaseHints = document.getElementById("case-hints").checked;
-    if (previousMistakes.length) startPreviousReview();
+    selectedFieldIds = new Set(["p", "c", "r"]);
+    if (document.getElementById("category-z").checked) selectedFieldIds.add("z");
+    if (document.getElementById("category-v").checked) selectedFieldIds.add("v");
+    const mistakesToReview = previousMistakes.filter(prompt =>
+      !prompt.field || selectedFieldIds.has(prompt.field.id)
+    );
+    if (mistakesToReview.length) startPreviousReview(mistakesToReview);
     else startRound(currentRound);
   });
 }
 
-function buildPrompts(sentenceList, firstSentenceIndex) {
+function buildPrompts(sentenceList, firstSentenceIndex, fieldIds) {
   const result = [];
   sentenceList.forEach((sentence, sentenceIndex) => {
     sentence.words.forEach((word, wordIndex) => {
@@ -656,7 +680,7 @@ function buildPrompts(sentenceList, firstSentenceIndex) {
       result.push({sentenceIndex:absoluteSentenceIndex, wordIndex, word, field:null});
       if (word.k === 0) {
         FIELDS.forEach(field => {
-          if (field.id !== "z" || word.n.r === "mužský") {
+          if (fieldIds.has(field.id) && (field.id !== "z" || word.n.r === "mužský")) {
             result.push({sentenceIndex:absoluteSentenceIndex, wordIndex, word, field});
           }
         });
@@ -672,7 +696,7 @@ function startRound(roundNumber) {
   currentRound = roundNumber;
   const firstSentence = (currentRound - 1) * ROUND_SIZE;
   quizSentences = SENTENCES.slice(firstSentence, firstSentence + ROUND_SIZE);
-  prompts = buildPrompts(quizSentences, firstSentence);
+  prompts = buildPrompts(quizSentences, firstSentence, selectedFieldIds);
   promptIndex = 0;
   correct = 0;
   answeredCount = 0;
@@ -681,10 +705,10 @@ function startRound(roundNumber) {
   renderPrompt();
 }
 
-function startPreviousReview() {
+function startPreviousReview(mistakesToReview) {
   document.getElementById("app").classList.remove("welcome-screen");
   $subtitle.hidden = false;
-  prompts = previousMistakes;
+  prompts = mistakesToReview;
   promptIndex = 0;
   correct = 0;
   answeredCount = 0;
@@ -717,7 +741,8 @@ function renderPrompt() {
       return;
     }
     if (phase === "previous-review") {
-      previousMistakes = [];
+      const reviewedKeys = new Set(prompts.map(questionKey));
+      previousMistakes = previousMistakes.filter(prompt => !reviewedKeys.has(questionKey(prompt)));
       startRound(currentRound);
       return;
     }
