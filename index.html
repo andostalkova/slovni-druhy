@@ -136,11 +136,26 @@
   .action-btn.secondary:hover { border-color: var(--teal); background: var(--teal-light); }
   @media (max-width: 430px) {
     body { padding: 20px 12px 32px; }
+    body.case-question { padding: 8px 10px 12px; }
     .card { padding: 17px; }
     .start-card { padding: 18px; }
     .start-button { font-size: 16px; }
     .choices { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .choice { padding: 9px 7px; font-size: 14px; }
+    body.case-question .back-btn { margin-bottom: 6px; }
+    body.case-question .progress-meta { margin-bottom: 4px; }
+    body.case-question .progress { height: 7px; margin-bottom: 6px; }
+    .case-screen { padding: 10px; }
+    .case-screen .sentence { margin-bottom: 8px; font-size: 20px; line-height: 1.35; }
+    .case-screen .prompt-label { margin-bottom: 6px; font-size: 15px; }
+    .case-choices { gap: 5px; }
+    .case-choices .choice { min-height: 44px; padding: 6px; font-size: 13px; }
+    .case-choices + .feedback { min-height: 20px; margin: 2px 0; }
+    .case-choices + .feedback + .next-row .action-btn { min-height: 44px; padding: 7px 14px; }
+    .case-hint { margin-top: 6px; padding: 7px 8px; font-size: 12px; }
+    .case-hint ol { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px 6px; margin: 3px 0; padding-left: 18px; }
+    .case-hint li { margin: 0; line-height: 1.2; }
+    .case-hint p { margin: 3px 0 0; font-size: 10px; line-height: 1.3; }
   }
 </style>
 </head>
@@ -639,6 +654,7 @@ async function initializeApp() {
 }
 
 function showMenu() {
+  document.body.classList.remove("case-question");
   document.getElementById("app").classList.add("welcome-screen");
   $subtitle.hidden = true;
   $main.innerHTML = `
@@ -761,6 +777,8 @@ function renderPrompt() {
     ? reviewSentenceIndices.indexOf(prompt.sentenceIndex) + 1
     : prompt.sentenceIndex - roundStart + 1;
   const sentenceTotal = phase === "previous-review" ? reviewSentenceIndices.length : quizSentences.length;
+  const isCaseQuestion = prompt.field && prompt.field.id === "p";
+  document.body.classList.toggle("case-question", Boolean(isCaseQuestion));
   const doneWords = new Set(prompts.slice(0, promptIndex).map(item =>
     `${item.sentenceIndex}:${item.wordIndex}`
   ));
@@ -777,14 +795,14 @@ function renderPrompt() {
         : ""}
     <div class="progress-meta"><span>Věta ${sentenceNumber} z ${sentenceTotal}</span><span>${phase === "practice" ? `${correct} správně` : "Opakování"}</span></div>
     <div class="progress" role="progressbar" aria-label="Průběh procvičování" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${progress}"><span style="width:${progress}%"></span></div>
-    <div class="card">
+    <div class="card${isCaseQuestion ? " case-screen" : ""}">
       <p class="sentence">${sentence.words.map((word, index) => {
         const key = `${prompt.sentenceIndex}:${index}`;
         const state = key === wordKey ? "current" : (doneWords.has(key) ? "done" : "");
         return `<span class="word ${state}"${key === wordKey ? ' aria-current="step"' : ""}>${esc(word.t)}</span>`;
       }).join("")}</p>
       <p class="prompt-label">${esc(promptTitle(prompt))} <strong>${esc(prompt.word.t.replace(/[.,!?;:]+$/, ""))}</strong></p>
-      <div class="choices" id="choices">
+      <div class="choices${isCaseQuestion ? " case-choices" : ""}" id="choices">
         ${optionsFor(prompt).map(option => `<button class="choice" type="button" data-answer="${esc(option)}">${esc(option)}</button>`).join("")}
       </div>
       <p class="feedback" id="feedback" aria-live="polite"></p>
@@ -874,6 +892,7 @@ async function answer(button, prompt) {
 }
 
 function renderEnd() {
+  document.body.classList.remove("case-question");
   const hasNextRound = currentRound < ROUND_COUNT;
   const wrongCount = answeredCount - correct;
   $subtitle.hidden = true;
