@@ -103,7 +103,6 @@
   .action-btn { padding: 12px 22px; border-color: var(--teal); background: linear-gradient(135deg, #168b79, #117765); color: #fff; font-weight: 700; box-shadow: 0 5px 13px rgba(22, 139, 121, .18); }
   .action-btn:hover { border-color: var(--teal-dark); background: var(--teal-dark); box-shadow: 0 7px 16px rgba(22, 139, 121, .24); transform: translateY(-1px); }
   .action-btn:disabled { opacity: .45; cursor: default; }
-  .small-note { margin: 12px 0 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
   .hint-toggle { display: flex; align-items: flex-start; gap: 11px; margin: 0 0 18px; padding: 14px 15px; border: 1px solid #e2e8f4; border-radius: 14px; background: #f6f8ff; line-height: 1.45; }
   .hint-toggle input { flex: 0 0 auto; width: 21px; height: 21px; margin: 1px 0 0; accent-color: var(--teal); }
   .category-picker { min-width: 0; margin: 0 0 18px; padding: 12px 15px 14px; border: 1px solid #e2e8f4; border-radius: 14px; background: #f6f8ff; }
@@ -754,7 +753,6 @@ function renderPrompt() {
   const prompt = prompts[promptIndex];
   const sentence = SENTENCES[prompt.sentenceIndex];
   const progress = Math.round((promptIndex / prompts.length) * 100);
-  const stage = prompt.field ? prompt.field.label : "slovní druh";
   const roundStart = (currentRound - 1) * ROUND_SIZE;
   const reviewSentenceIndices = phase === "previous-review"
     ? [...new Set(prompts.map(item => item.sentenceIndex))]
@@ -768,11 +766,8 @@ function renderPrompt() {
   ));
   const wordKey = `${prompt.sentenceIndex}:${prompt.wordIndex}`;
 
-  if (phase === "practice") {
-    $subtitle.textContent = `Určujeme: ${stage}`;
-  } else {
-    $subtitle.textContent = phase === "previous-review" ? "Opakování chyb z minula" : "Opakování chyb";
-  }
+  $subtitle.hidden = true;
+  $subtitle.textContent = "";
   $main.innerHTML = `
     <button class="back-btn" id="back">← Menu</button>
     ${phase === "block-review"
@@ -794,7 +789,6 @@ function renderPrompt() {
       </div>
       <p class="feedback" id="feedback" aria-live="polite"></p>
       <div class="next-row"><button class="action-btn" id="next" disabled>Pokračovat</button></div>
-      ${prompt.field ? "" : '<p class="small-note">U podstatného jména po určení slovního druhu následují jeho mluvnické kategorie.</p>'}
       ${showCaseHints && prompt.field && prompt.field.id === "p" ? `
         <aside class="case-hint">
           <strong>Nápověda k pádům</strong>
