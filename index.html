@@ -507,7 +507,9 @@ const SUPABASE_URL = "https://ekzjdhhmrmuxnjhvpxxu.supabase.co";
 const SUPABASE_KEY = "sb_publishable_nZGXQy55RKcikdmQolCRhg_r9gsN0Ih";
 const ERROR_TABLE = "slovni_druhy_error_log";
 const sb = window.supabase && SUPABASE_URL && SUPABASE_KEY
-  ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
+  ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+    auth: {persistSession:false, autoRefreshToken:false, detectSessionInUrl:false}
+  })
   : null;
 let prompts = [];
 let promptIndex = 0;
@@ -600,64 +602,31 @@ async function resolvePreviousMistake(prompt) {
   if (error) throw error;
 }
 
-function showLogin(message = "", messageType = "err") {
+function showStorageError(message) {
   document.getElementById("app").classList.add("welcome-screen");
   $subtitle.hidden = true;
   $main.innerHTML = `
     <div class="card start-card">
-      <form class="auth-form" id="login-form">
-        <h2>Přihlášení</h2>
-        <p class="small-note">Zadej e-mail. Při prvním přihlášení se účet vytvoří automaticky a odkaz ti přijde do e-mailu.</p>
-        <label for="login-email">E-mail
-          <input id="login-email" type="email" autocomplete="email" required>
-        </label>
-        <button class="action-btn start-button" id="login-button" type="submit" ${sb ? "" : "disabled"}>Poslat přihlašovací odkaz</button>
-        <p class="feedback ${message ? messageType : ""}" id="login-message" aria-live="polite">${esc(message || (sb ? "" : (window.supabase ? "Cloudové úložiště appky se ještě nastavuje." : "Přihlášení se nepodařilo načíst. Obnov stránku, prosím.")))}</p>
-      </form>
+      <h2>Appku se nepodařilo načíst</h2>
+      <p class="feedback err" aria-live="polite">${esc(message)}</p>
+      <button class="action-btn start-button" id="retry-load" type="button">Zkusit znovu</button>
     </div>`;
-  if (!sb) return;
-  document.getElementById("login-form").addEventListener("submit", async event => {
-    event.preventDefault();
-    const button = document.getElementById("login-button");
-    button.disabled = true;
-    button.textContent = "Posílám odkaz…";
-    const email = document.getElementById("login-email").value.trim();
-    try {
-      const emailRedirectTo = window.location.protocol === "https:"
-        ? `${window.location.origin}${window.location.pathname}`
-        : "https://andostalkova.github.io/slovni-druhy/";
-      const {error} = await sb.auth.signInWithOtp({
-        email,
-        options: {emailRedirectTo, shouldCreateUser:true}
-      });
-      if (error) {
-        showLogin(`Přihlašovací odkaz se nepodařilo poslat: ${error.message}`);
-        return;
-      }
-      showLogin("Přihlašovací odkaz jsme poslali na e-mail. Otevři ho na zařízení, kde chceš appku používat.", "ok");
-    } catch (error) {
-      showLogin(`Přihlašovací odkaz se nepodařilo poslat: ${error.message || error}`);
-    }
-  });
+  document.getElementById("retry-load").addEventListener("click", initializeApp);
 }
 
 async function initializeApp() {
   if (!sb) {
-    showLogin();
+    showStorageError(window.supabase
+      ? "Cloudové úložiště se nepodařilo připojit."
+      : "Připojení se nepodařilo načíst. Zkontroluj internet a zkus to znovu.");
     return;
   }
   try {
-    const {data, error} = await sb.auth.getSession();
-    if (error) throw error;
-    if (!data.session) {
-      showLogin();
-      return;
-    }
     currentRunId = makeRunId();
     previousMistakes = await loadPreviousMistakes();
     showMenu();
   } catch (error) {
-    showLogin(`Nepodařilo se načíst uložené chyby: ${error.message || error}`);
+    showStorageError(`Nepodařilo se načíst uložené chyby: ${error.message || error}`);
   }
 }
 
